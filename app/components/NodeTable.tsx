@@ -74,14 +74,15 @@ export function NodeTable({
 
   const handleCopyProxy = async (port: number, idx: number) => {
     const proxyUrl = `socks5://127.0.0.1:${port}`;
+
     try {
       await navigator.clipboard.writeText(proxyUrl);
-      setCopyStates(prev => ({ ...prev, [idx]: true }));
+      setCopyStates((prev) => ({ ...prev, [idx]: true }));
       setTimeout(() => {
-        setCopyStates(prev => ({ ...prev, [idx]: false }));
+        setCopyStates((prev) => ({ ...prev, [idx]: false }));
       }, 2000);
     } catch (error) {
-      console.error('复制失败:', error);
+      console.error("复制失败:", error);
     }
   };
   return (
@@ -213,7 +214,7 @@ export function NodeTable({
                       className="h-7 px-2 text-xs"
                       onClick={() => handleCopyProxy(item.port, idx)}
                     >
-                      {copyStates[idx] ? "已复制" : "复制代理"}
+                      {copyStates[idx] ? "已复制" : "复制代理地址"}
                     </Button>
                   </TableCell>
                 </TableRow>

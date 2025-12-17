@@ -108,8 +108,10 @@ export default () => {
   };
 
   const [inputValue, setInputValue] = useState("");
+  const [configText, setConfigText] = useState("");
   const [loadingStates, setLoadingStates] = useState({
     import: false,
+    importText: false,
     deploy: false,
     stop: false,
     remove: false,
@@ -141,6 +143,11 @@ export default () => {
     setError("");
   };
 
+  const handleConfigTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setConfigText(e.target.value);
+    setError("");
+  };
+
   const handleSubmit = async () => {
     if (!isValidUrl(inputValue)) return;
 
@@ -165,6 +172,33 @@ export default () => {
       setError("网络错误");
     } finally {
       setLoading("import", false);
+    }
+  };
+
+  const handleSubmitText = async () => {
+    const text = configText.trim();
+    if (!text) return;
+    setLoading("importText", true);
+    setError("");
+    setSuccess("");
+    try {
+      const res = await fetch("/api/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: text }),
+      });
+      const result = await res.json();
+      if (!result.success) {
+        setError(result.message || "导入失败");
+      } else {
+        setSuccess("导入成功");
+        setConfigText("");
+        fetchList();
+      }
+    } catch {
+      setError("网络错误");
+    } finally {
+      setLoading("importText", false);
     }
   };
 
@@ -424,6 +458,31 @@ export default () => {
             >
               {loadingStates.import ? "导入中..." : "导入节点"}
             </Button>
+          </div>
+          <div className="mt-4 space-y-3">
+            <textarea
+              placeholder="粘贴 Clash 配置内容"
+              className="w-full min-h-[140px] rounded-md border border-slate-300 bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+              value={configText}
+              onChange={handleConfigTextChange}
+              disabled={isAnyLoading}
+            />
+            <div className="flex justify-end">
+              <Button
+                className="h-10 px-5 font-medium"
+                onClick={handleSubmitText}
+                disabled={
+                  loadingStates.importText ||
+                  !configText.trim() ||
+                  !dockerInstalled ||
+                  !dockerDaemonRunning ||
+                  containerRunning ||
+                  isAnyLoading
+                }
+              >
+                {loadingStates.importText ? "导入中..." : "导入节点（字符串）"}
+              </Button>
+            </div>
           </div>
         </div>
 
