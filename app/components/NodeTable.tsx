@@ -9,6 +9,12 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { IRenderProxy } from "../page";
 import { riskMap } from "../config";
 import { cn } from "@/lib/utils";
@@ -28,36 +34,32 @@ interface NodeTableProps {
 }
 
 /**
- * 风险 → 背景色 + 字体色
- * 绿色表示安全，橙色表示中等风险，红色表示高风险
+ * 风险 → 背景色 + 字体色 (iOS 风格：柔和背景 + 深色文字)
  */
 const riskStyleMap: Record<string, string> = {
-  "Very Low": "bg-green-600",
-  Low: "bg-green-500",
-  Medium: "bg-yellow-400",
-  Elevated: "bg-orange-400",
-  High: "bg-red-500",
-  "High Risk": "bg-red-600",
-  "Very High": "bg-red-700",
-  DoS: "bg-red-800",
-  Suspicious: "bg-orange-500",
-  Risky: "bg-red-400",
+  "Very Low": "bg-green-100 text-green-700 border border-green-200",
+  Low: "bg-green-100 text-green-700 border border-green-200",
+  Medium: "bg-yellow-100 text-yellow-700 border border-yellow-200",
+  Elevated: "bg-orange-100 text-orange-700 border border-orange-200",
+  High: "bg-red-100 text-red-700 border border-red-200",
+  "High Risk": "bg-red-100 text-red-700 border border-red-200",
+  "Very High": "bg-red-100 text-red-700 border border-red-200",
+  DoS: "bg-red-100 text-red-700 border border-red-200",
+  Suspicious: "bg-orange-100 text-orange-700 border border-orange-200",
+  Risky: "bg-red-100 text-red-700 border border-red-200",
 };
 
 const ipTypeTagStyle = (ipType: string) => {
-  if (ipType === "原生IP") return "bg-green-100 text-green-800";
-  if (ipType === "广播IP") return "bg-orange-100 text-orange-800";
-  return "bg-gray-100 text-gray-800";
+  if (ipType === "原生IP")
+    return "bg-blue-100 text-blue-700 border border-blue-200";
+  if (ipType === "广播IP")
+    return "bg-purple-100 text-purple-700 border border-purple-200";
+  return "bg-slate-100 text-slate-700 border border-slate-200";
 };
 
 const riskTagStyle = (risk: string) => {
-  const color = riskStyleMap[risk];
-  if (!color) return "bg-gray-100 text-gray-800";
-  if (color.includes("green")) return `${color} text-white`;
-  if (color.includes("yellow")) return `${color} text-yellow-800`;
-  if (color.includes("orange")) return `${color} text-white`;
-  if (color.includes("red")) return `${color} text-white`;
-  return `${color} text-gray-800`;
+  const style = riskStyleMap[risk];
+  return style || "bg-slate-100 text-slate-700 border border-slate-200";
 };
 
 export function NodeTable({
@@ -67,162 +69,213 @@ export function NodeTable({
   onRemarkClick,
   onRemarkChange,
   onRemarkKeyDown,
-  setEditingIdx,
   onRemarkBlur,
 }: NodeTableProps) {
-  const [copyStates, setCopyStates] = useState<Record<number, boolean>>({});
+  const [copyStates, setCopyStates] = useState<Record<string, boolean>>({});
 
-  const handleCopyProxy = async (port: number, idx: number) => {
+  const handleCopySocksProxy = async (port: number, idx: number) => {
     const proxyUrl = `socks5://127.0.0.1:${port}`;
 
     try {
       await navigator.clipboard.writeText(proxyUrl);
-      setCopyStates((prev) => ({ ...prev, [idx]: true }));
+      setCopyStates((prev) => ({ ...prev, [`${idx}-socks`]: true }));
       setTimeout(() => {
-        setCopyStates((prev) => ({ ...prev, [idx]: false }));
+        setCopyStates((prev) => ({ ...prev, [`${idx}-socks`]: false }));
+      }, 2000);
+    } catch (error) {
+      console.error("复制失败:", error);
+    }
+  };
+
+  const handleCopyHttpProxy = async (port: number, idx: number) => {
+    const proxyUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      await navigator.clipboard.writeText(proxyUrl);
+      setCopyStates((prev) => ({ ...prev, [`${idx}-http`]: true }));
+      setTimeout(() => {
+        setCopyStates((prev) => ({ ...prev, [`${idx}-http`]: false }));
       }, 2000);
     } catch (error) {
       console.error("复制失败:", error);
     }
   };
   return (
-    <div className="w-full rounded-md border border-slate-200 shadow-sm">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-slate-100 h-10">
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[120px]">
-              名字
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[140px] max-w-[140px]">
+    <TooltipProvider>
+      <div className="w-full relative max-h-[calc(100vh-260px)] overflow-auto rounded-xl border border-black/5 bg-white/50">
+        <Table>
+          <TableHeader className="sticky top-0 z-20 bg-white/90 backdrop-blur-md shadow-sm">
+            <TableRow className="h-11 border-b border-black/5 hover:bg-transparent">
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[150px]">
+                名字
+              </TableHead>
+              {/* <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[140px] max-w-[140px]">
               位置
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[120px]">
-              IP地址
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[90px]">
-              IP类型
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[80px]">
-              本地端口
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[100px]">
-              风险值
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[90px]">
-              延迟(ms)
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm min-w-[200px] max-w-[320px]">
-              备注
-            </TableHead>
-            <TableHead className="font-semibold text-slate-800 px-3 py-1 text-sm w-[100px]">
-              操作
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>
-          {data.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={9}
-                className="text-center text-slate-500 py-6 text-sm"
-              >
-                暂无数据
-              </TableCell>
+            </TableHead> */}
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[130px]">
+                IP地址
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[90px]">
+                IP类型
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[100px]">
+                风险值
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[90px]">
+                延迟(ms)
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm w-[90px]">
+                本地端口
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 text-sm min-w-[200px] max-w-[320px]">
+                备注
+              </TableHead>
+              <TableHead className="font-semibold text-slate-900 px-4 py-2 pr-8 text-sm w-[200px]">
+                操作
+              </TableHead>
             </TableRow>
-          ) : (
-            data.map((item, idx) => {
-              return (
-                <TableRow
-                  key={idx}
-                  className={cn(
-                    "h-10 align-middle border-b border-slate-200 text-sm",
-                    idx % 2 === 0 ? "bg-white" : "bg-slate-50"
-                  )}
+          </TableHeader>
+
+          <TableBody>
+            {data.length === 0 ? (
+              <TableRow className="border-b border-black/5 hover:bg-transparent">
+                <TableCell
+                  colSpan={9}
+                  className="text-center text-slate-500 py-12 text-sm"
                 >
-                  <TableCell className="px-3 py-1">
-                    {item.name || "-"}
-                  </TableCell>
-                  <TableCell className="px-3 py-1 max-w-[140px] overflow-hidden">
+                  暂无数据
+                </TableCell>
+              </TableRow>
+            ) : (
+              data.map((item, idx) => {
+                return (
+                  <TableRow
+                    key={idx}
+                    className={cn(
+                      "h-12 align-middle border-b border-black/5 text-sm transition-colors hover:bg-black/[0.02]",
+                      idx % 2 === 0 ? "bg-transparent" : "bg-black/[0.01]"
+                    )}
+                  >
+                    <TableCell className="px-4 py-2 font-medium text-slate-700 max-w-[150px]">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="truncate cursor-default">
+                            {item.name || "-"}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{item.name}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableCell>
+                    {/* <TableCell className="px-4 py-2 max-w-[140px] overflow-hidden text-slate-600">
                     <div className="truncate" title={item.location || "-"}>
                       {item.location || "-"}
                     </div>
-                  </TableCell>
-                  <TableCell className="px-3 py-1">{item.ip || "-"}</TableCell>
-                  <TableCell className="px-3 py-1">
-                    {item.ipType ? (
-                      <span
-                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${ipTypeTagStyle(
-                          item.ipType
-                        )}`}
-                      >
-                        {item.ipType}
-                      </span>
-                    ) : (
-                      "-"
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-1">
-                    {item.port || "-"}
-                  </TableCell>
-                  <TableCell className="px-3 py-1">
-                    {item.risk ? (
-                      <span
-                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${riskTagStyle(
-                          item.risk
-                        )}`}
-                      >
-                        {riskMap[item.risk as keyof typeof riskMap] ||
-                          item.risk}
-                      </span>
-                    ) : (
-                      "-"
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-1">
-                    {item.latency !== undefined && item.latency !== null
-                      ? `${item.latency}ms`
-                      : "-"}
-                  </TableCell>
-                  <TableCell className="min-w-[200px] max-w-[320px] px-3 py-1">
-                    {editingIdx === idx ? (
-                      <Input
-                        autoFocus
-                        value={editingValue}
-                        onChange={onRemarkChange}
-                        onKeyDown={(e) => onRemarkKeyDown(e, idx)}
-                        onBlur={() => onRemarkBlur && onRemarkBlur(idx)}
-                        className="h-7 text-sm px-2"
-                      />
-                    ) : (
-                      <span
-                        className="cursor-pointer"
-                        onClick={() => onRemarkClick(idx)}
-                      >
-                        {item.remark || (
-                          <span className="text-slate-400 italic">
-                            点击填写备注
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => handleCopyProxy(item.port, idx)}
-                    >
-                      {copyStates[idx] ? "已复制" : "复制代理地址"}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                  </TableCell> */}
+                    <TableCell className="px-4 py-2 text-slate-600 font-mono text-xs">
+                      {item.ip || "-"}
+                    </TableCell>
+                    <TableCell className="px-4 py-2">
+                      {item.ipType ? (
+                        <span
+                          className={`inline-block rounded-md px-2.5 py-1 text-xs font-medium ${ipTypeTagStyle(
+                            item.ipType
+                          )}`}
+                        >
+                          {item.ipType}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </TableCell>
+
+                    <TableCell className="px-4 py-2">
+                      {item.risk ? (
+                        <span
+                          className={`inline-block rounded-md px-2.5 py-1 text-xs font-medium ${riskTagStyle(
+                            item.risk
+                          )}`}
+                        >
+                          {riskMap[item.risk as keyof typeof riskMap] ||
+                            item.risk}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-2">
+                      {item.latency !== undefined && item.latency !== null ? (
+                        <span
+                          className={`font-mono ${
+                            item.latency < 200
+                              ? "text-green-600"
+                              : item.latency < 500
+                              ? "text-yellow-600"
+                              : "text-red-600"
+                          }`}
+                        >
+                          {item.latency}ms
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-2 text-slate-600 font-mono text-xs">
+                      {item.port || "-"}
+                    </TableCell>
+                    <TableCell className="min-w-[200px] max-w-[320px] px-4 py-2 text-slate-600">
+                      {editingIdx === idx ? (
+                        <Input
+                          autoFocus
+                          value={editingValue}
+                          onChange={onRemarkChange}
+                          onKeyDown={(e) => onRemarkKeyDown(e, idx)}
+                          onBlur={() => onRemarkBlur && onRemarkBlur(idx)}
+                          className="glass-input h-8 text-sm px-3 rounded-lg"
+                        />
+                      ) : (
+                        <div
+                          className="cursor-pointer hover:text-blue-600 transition-colors flex items-center gap-1 group"
+                          onClick={() => onRemarkClick(idx)}
+                        >
+                          {item.remark ? (
+                            <span>{item.remark}</span>
+                          ) : (
+                            <span className="text-slate-400/70 italic text-xs group-hover:text-blue-400">
+                              添加备注...
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-2 pr-8">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 px-3 text-xs bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-sm transition-all active:scale-95"
+                          onClick={() => handleCopySocksProxy(item.port, idx)}
+                        >
+                          {copyStates[`${idx}-socks`] ? "已复制" : "SOCKS5"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 px-3 text-xs bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-sm transition-all active:scale-95"
+                          onClick={() => handleCopyHttpProxy(item.port, idx)}
+                        >
+                          {copyStates[`${idx}-http`] ? "已复制" : "HTTP"}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </TooltipProvider>
   );
 }

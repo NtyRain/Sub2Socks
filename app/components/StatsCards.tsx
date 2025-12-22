@@ -1,4 +1,4 @@
-import React from "react";
+import { Activity, Gauge, Zap, Boxes } from "lucide-react";
 
 export function StatsCards({ data }: { data: any[] }) {
   // 统计逻辑
@@ -20,66 +20,74 @@ export function StatsCards({ data }: { data: any[] }) {
   ).length;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {/* 总节点 */}
-      <div className="rounded-xl shadow-sm border border-slate-200 bg-white p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-slate-600 text-sm font-medium">总节点</div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+      <div className="relative overflow-hidden rounded-xl border bg-card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-muted-foreground">
+              总节点
+            </div>
+            <div className="mt-1 text-3xl font-semibold tracking-tight text-foreground">
               {total}
             </div>
           </div>
-          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-            <span className="text-blue-600 text-lg">📦</span>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 backdrop-blur-sm">
+            <Boxes className="size-5" />
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-blue-500/5 to-transparent" />
       </div>
 
-      {/* 运行中节点 */}
-      <div className="rounded-xl shadow-sm border border-slate-200 bg-white p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-slate-600 text-sm font-medium">运行中</div>
-            <div className="text-2xl font-bold text-green-600 mt-1">
+      <div className="relative overflow-hidden rounded-xl border bg-card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-muted-foreground">
+              运行中
+            </div>
+            <div className="mt-1 text-3xl font-semibold tracking-tight text-emerald-700">
               {running}
             </div>
           </div>
-          <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-            <span className="text-green-600 text-lg">🟢</span>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 backdrop-blur-sm">
+            <Activity className="size-5" />
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-emerald-500/5 to-transparent" />
       </div>
 
-      {/* 快速节点 */}
-      <div className="rounded-xl shadow-sm border border-slate-200 bg-white p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-slate-600 text-sm font-medium">快速节点</div>
-            <div className="text-2xl font-bold text-purple-600 mt-1">
+      <div className="relative overflow-hidden rounded-xl border bg-card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-muted-foreground">
+              快速节点
+            </div>
+            <div className="mt-1 text-3xl font-semibold tracking-tight text-violet-700">
               {fastNodes}
             </div>
-            <div className="text-xs text-slate-500 mt-1">延迟 &lt; 200ms</div>
+            <div className="mt-1 text-xs text-slate-500">延迟 &lt; 200ms</div>
           </div>
-          <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-            <span className="text-purple-600 text-lg">⚡</span>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 backdrop-blur-sm">
+            <Zap className="size-5" />
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-violet-500/5 to-transparent" />
       </div>
 
-      {/* 平均延迟 */}
-      <div className="rounded-xl shadow-sm border border-slate-200 bg-white p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-slate-600 text-sm font-medium">平均延迟</div>
-            <div className="text-2xl font-bold text-orange-600 mt-1">
+      <div className="relative overflow-hidden rounded-xl border bg-card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-muted-foreground">
+              平均延迟
+            </div>
+            <div className="mt-1 text-3xl font-semibold tracking-tight text-amber-700">
               {avgLatency ? `${avgLatency}ms` : "--"}
             </div>
           </div>
-          <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-            <span className="text-orange-600 text-lg">📊</span>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 backdrop-blur-sm">
+            <Gauge className="size-5" />
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-amber-500/5 to-transparent" />
       </div>
     </div>
   );
